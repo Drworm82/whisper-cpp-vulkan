@@ -815,13 +815,13 @@ def main():
     parser.add_argument(
         "--length",
         type=int,
-        default=30000
+        default=20000
     )
 
     parser.add_argument(
         "--vth",
         type=float,
-        default=0.8
+        default=0.6
     )
 
     args = parser.parse_args()
