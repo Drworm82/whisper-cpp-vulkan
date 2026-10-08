@@ -10,7 +10,6 @@ import sys
 import threading
 from pathlib import Path
 from datetime import datetime
-from difflib import SequenceMatcher
 
 
 # ============================================================
@@ -392,56 +391,6 @@ class MergeEngine:
 
         return i
 
-    def _confirm_stable(self, stable_words):
-
-        if not stable_words:
-            return []
-
-        matcher = SequenceMatcher(
-            None,
-            self.confirmed_words,
-            stable_words,
-            autojunk=False
-        )
-
-        known_prefix = 0
-
-        for match in matcher.get_matching_blocks():
-            if (match.b == 0):
-                known_prefix = max(
-                    known_prefix,
-                    match.size
-                )
-
-        if known_prefix >= len(stable_words):
-            return []
-
-        newly_confirmed = stable_words[known_prefix:]
-
-        self.confirmed_words.extend(
-            newly_confirmed
-        )
-
-        self.confirmed_text.extend(
-            newly_confirmed
-        )
-
-        return newly_confirmed
-
-    @staticmethod
-    def _overlap_suffix_prefix(a, b):
-
-        maximum = min(
-            len(a),
-            len(b)
-        )
-
-        for size in range(maximum, 0, -1):
-            if a[-size:] == b[:size]:
-                return size
-
-        return 0
-
     def process_block(
         self,
         block
@@ -452,37 +401,67 @@ class MergeEngine:
         current_words = block.words()
 
         if not current_words:
+
             self.previous_block = block
+
             return []
 
+        # ----------------------------------------------------
+        # PRIMER BLOQUE
+        # ----------------------------------------------------
+
         if not self.previous_hypothesis:
-            self.previous_hypothesis = current_words
+
+            self.previous_hypothesis = (
+                current_words
+            )
+
             self.previous_block = block
+
             return []
+
+        # ----------------------------------------------------
+        # ACUERDO ENTRE DOS BLOQUES
+        # ----------------------------------------------------
 
         common = self.common_prefix(
             self.previous_hypothesis,
             current_words
         )
 
-        if common > 0:
-            stable_words = self.previous_hypothesis[:common]
-        else:
-            overlap = self._overlap_suffix_prefix(
-                self.previous_hypothesis,
-                current_words
+        # ----------------------------------------------------
+        # Confirmamos solamente palabras que todavía
+        # no habían sido confirmadas.
+        # ----------------------------------------------------
+
+        newly_confirmed = []
+
+        start = self.confirmed_count
+
+        if common > start:
+
+            newly_confirmed = current_words[
+                start:common
+            ]
+
+            self.confirmed_words.extend(
+                newly_confirmed
             )
 
-            if overlap > 0:
-                stable_words = self.previous_hypothesis[:-overlap]
-            else:
-                stable_words = []
+            self.confirmed_text.extend(
+                newly_confirmed
+            )
 
-        newly_confirmed = self._confirm_stable(
-            stable_words
+            self.confirmed_count = common
+
+        # ----------------------------------------------------
+        # Actualizar hipótesis.
+        # ----------------------------------------------------
+
+        self.previous_hypothesis = (
+            current_words
         )
 
-        self.previous_hypothesis = current_words
         self.previous_block = block
 
         return newly_confirmed
@@ -519,9 +498,9 @@ class OutputWriter:
         )
 
         self.final = (
-            self.directory
-            / f"transcript_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.txt"
-        )
+    		self.directory
+    		/ f"transcript_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.txt"
+	)
 
         self.debug = (
             self.directory
