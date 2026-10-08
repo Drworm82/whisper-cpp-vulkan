@@ -68,3 +68,29 @@ local.properties
 
 # AGENTS
 .pi/SYSTEM.md
+
+# Local transcription experiments
+*.wav
+*.mp3
+*.m4a
+*.raw
+
+# Whisper models
+*.bin
+*.gguf
+
+# Local logs
+*.log
+
+# Local transcription outputs
+transcript*.txt
+confirmadas_sin_dedup.txt
+segmentos.jsonl
+
+# SDL local package
+SDL2-*/
+SDL2-devel-*.zip
+
+# Python cache
+__pycache__/
+*.pyc
