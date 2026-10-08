@@ -1021,13 +1021,24 @@ def main():
 
                 break
 
-            # Mostrar salida original.
-            sys.stdout.write(
-                chunk.decode(
-                    "utf-8",
-                    errors="replace"
-                )
+            # Mostrar salida original y guardar exactamente
+            # la misma salida en el TXT de la sesión.
+            visible_text = chunk.decode(
+                "utf-8",
+                errors="replace"
             )
+
+            sys.stdout.write(
+                visible_text
+            )
+
+            with output.final.open(
+                "a",
+                encoding="utf-8"
+            ) as file:
+                file.write(
+                    visible_text
+                )
 
             sys.stdout.flush()
 
