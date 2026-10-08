@@ -815,7 +815,7 @@ def main():
     parser.add_argument(
         "--length",
         type=int,
-        default=25000
+        default=30000
     )
 
     parser.add_argument(
