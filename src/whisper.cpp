@@ -8045,6 +8045,18 @@ int whisper_full_parallel(
             result.t0 += chunk_offset_t;
             result.t1 += chunk_offset_t;
 
+            // Token timestamps are produced relative to each worker's local
+            // audio chunk. Keep them on the same processed-audio timeline as
+            // the segment timestamps before VAD mapping is applied.
+            for (auto & token : result.tokens) {
+                if (token.t0 >= 0) {
+                    token.t0 += chunk_offset_t;
+                }
+                if (token.t1 >= 0) {
+                    token.t1 += chunk_offset_t;
+                }
+            }
+
             // make sure that segments are not overlapping
             if (!ctx->state->result_all.empty()) {
                 result.t0 = std::max(result.t0, ctx->state->result_all.back().t1);
