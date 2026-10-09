@@ -347,8 +347,7 @@ static std::string estimate_diarization_speaker(std::vector<std::vector<float>> 
         speaker.append(")");
     }
 
-    return speaker;
-}
+    return speaker;}
 
 static void whisper_print_progress_callback(struct whisper_context * /*ctx*/, struct whisper_state * /*state*/, int progress, void * user_data) {
     int progress_step = ((whisper_print_user_data *) user_data)->params->progress_step;
@@ -697,8 +696,7 @@ static void output_json(
 
     auto times_o = [&](int64_t t0, int64_t t1, bool end) {
         start_obj("timestamps");
-        value_s("from", to_timestamp(t0, true).c_str(), false);
-        value_s("to", to_timestamp(t1, true).c_str(), true);
+        value_s("from", to_timestamp(t0, true).c_str(), false);        value_s("to", to_timestamp(t1, true).c_str(), true);
         end_obj(false);
         start_obj("offsets");
         value_i("from", t0 * 10, false);
@@ -761,12 +759,14 @@ static void output_json(
                             std::string        text;
                             whisper_token_data data;
                             int64_t            t1;
+                            int                first_token;
+                            int                last_token;
                         };
                         std::vector<merged_token> merged;
                         merged.reserve(n);
                         for (int j = 0; j < n; ) {
                             auto tok = whisper_full_get_token_data(ctx, i, j);
-                            merged_token m{ whisper_token_to_str(ctx, tok.id), tok, tok.t1 };
+                            merged_token m{ whisper_token_to_str(ctx, tok.id), tok, tok.t1, j, j };
                             ++j;
                             while (j < n && utf8_trailing_bytes_needed(m.text) > 0) {
                                 auto tok_next = whisper_full_get_token_data(ctx, i, j);
@@ -774,6 +774,7 @@ static void output_json(
                                 if (tok_next.t1 > -1) {
                                     m.t1 = tok_next.t1;
                                 }
+                                m.last_token = j;
                                 ++j;
                             }
                             merged.push_back(std::move(m));
@@ -784,9 +785,11 @@ static void output_json(
                             const auto & mt = merged[j];
                             start_obj(nullptr);
                                 value_s("text", mt.text.c_str(), false);
-                                if (mt.data.t0 > -1 && mt.t1 > -1) {
-                                    // If we have per-token timestamps, write them out
-                                    times_o(mt.data.t0, mt.t1, false);
+                                const int64_t token_t0 = whisper_full_get_token_t0(ctx, i, mt.first_token);
+                                const int64_t token_t1 = whisper_full_get_token_t1(ctx, i, mt.last_token);
+                                if (token_t0 > -1 && token_t1 > -1) {
+                                    // Use segment-aware token timestamps mapped to the original audio timeline.
+                                    times_o(token_t0, token_t1, false);
                                 }
                                 value_i("id", mt.data.id, false);
                                 value_f("p", mt.data.p, false);
@@ -1047,8 +1050,7 @@ int main(int argc, char ** argv) {
     }
 
     if (params.diarize && params.tinydiarize) {
-        fprintf(stderr, "error: cannot use both --diarize and --tinydiarize\n");
-        whisper_print_usage(argc, argv, params);
+        fprintf(stderr, "error: cannot use both --diarize and --tinydiarize\n");        whisper_print_usage(argc, argv, params);
         exit(0);
     }
 
